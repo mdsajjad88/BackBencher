@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Qualification;
 use App\Http\Requests\Admin\QualificationRequest;
 use Illuminate\Http\Request;
+use Yajra\DataTables\Facades\DataTables;
 
 class QualificationController extends Controller
 {
@@ -14,10 +15,29 @@ class QualificationController extends Controller
      *
      * @return \Illuminate\Http\Response
      */
-    public function showEducation()
+    public function showEducation(Request $request)
     {
-        $educations = Qualification::where('type', ['Education'])->orderBy('id')->get();
-        return view('admin.qualification.edu', compact('educations'));
+        if ($request->ajax()) {
+            $educations = Qualification::where('type', 'Education')->orderBy('id');
+
+            return DataTables::of($educations)
+                ->addIndexColumn()
+                ->editColumn('description', function ($row) {
+                    return substr($row->description, 0, 20) . '...';
+                })
+                ->addColumn('action', function ($row) {
+                    $btn = '<a href="' . route('admin.qualification.edit', $row->id) . '" class="btn btn-success btn-xs">Edit</a>';
+                    $btn .= '<form method="POST" action="' . route('admin.qualification.destroy', $row->id) . '" style="display:inline;" onsubmit="return confirm(\'Are you sure?\')">';
+                    $btn .= csrf_field() . method_field("DELETE");
+                    $btn .= '<button type="submit" class="btn btn-danger btn-xs" style="margin-left:5px;">Delete</button>';
+                    $btn .= '</form>';
+                    return $btn;
+                })
+                ->rawColumns(['action']) // allow HTML
+                ->make(true);
+        }
+
+        return view('admin.qualification.edu');
     }
 
     public function showExperience()
